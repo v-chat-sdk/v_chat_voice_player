@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 class AppColors {
   //* Pink.
   static const Color pink = Color(0xFFFF4550);
-  static Color pink100 = pink.withOpacity(.1);
-  static Color pink300 = pink.withOpacity(.3);
-  static Color pink400 = pink.withOpacity(.4);
+  static final Color pink100 = pink.withValues(alpha: .1);
+  static final Color pink300 = pink.withValues(alpha: .3);
+  static final Color pink400 = pink.withValues(alpha: .4);
 }

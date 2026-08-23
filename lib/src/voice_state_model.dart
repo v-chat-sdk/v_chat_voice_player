@@ -61,7 +61,7 @@ class VoiceStateModel {
     String? id,
     bool isListened = false,
   }) {
-    final initialMaxDuration = maxDuration ?? const Duration(days: 1);
+    final initialMaxDuration = maxDuration ?? const Duration(minutes: 25);
     return VoiceStateModel(
       playStatus: PlayStatus.init,
       speed: PlaySpeed.x1,
@@ -103,7 +103,8 @@ class VoiceStateModel {
 
   /// Returns remaining duration
   Duration get remainingDuration {
-    return maxDuration - currentDuration;
+    final remaining = maxDuration - currentDuration;
+    return remaining.isNegative ? Duration.zero : remaining;
   }
 
   /// Whether the player can be played (not downloading or in error)

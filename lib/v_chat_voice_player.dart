@@ -11,10 +11,11 @@
 /// - Customizable UI components
 /// - Performance optimized with proper resource management
 /// - Modular architecture with separate service classes for better maintainability
-library v_chat_voice_player;
+library;
 
 // Core Components
 export 'src/voice_message_controller.dart';
 export 'src/voice_message_view.dart';
 export 'src/voice_state_model.dart';
 export 'src/voice_message_config.dart';
+export 'src/helpers/play_status.dart';

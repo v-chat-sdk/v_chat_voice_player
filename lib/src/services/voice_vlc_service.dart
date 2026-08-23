@@ -13,8 +13,8 @@ class VoiceVlcService {
 
   /// Whether VLC is required for the given audio source
   bool isVlcRequired(VPlatformFile audioSrc) {
-    return VPlatforms.isIOS &&
-        (audioSrc.extension == ".webm" || audioSrc.extension == ".opus");
+    final extension = audioSrc.extension.toLowerCase();
+    return VPlatforms.isIOS && (extension == '.webm' || extension == '.opus');
   }
 
   /// Initializes and starts VLC player with the given file path
@@ -37,9 +37,7 @@ class VoiceVlcService {
   /// Creates VLC player options with optimized settings
   VlcPlayerOptions _createVlcOptions() {
     return VlcPlayerOptions(
-      advanced: VlcAdvancedOptions([
-        VlcAdvancedOptions.networkCaching(2000),
-      ]),
+      advanced: VlcAdvancedOptions([VlcAdvancedOptions.networkCaching(2000)]),
       subtitle: VlcSubtitleOptions([
         VlcSubtitleOptions.boldStyle(true),
         VlcSubtitleOptions.fontSize(30),
@@ -47,12 +45,8 @@ class VoiceVlcService {
         VlcSubtitleOptions.outlineThickness(VlcSubtitleThickness.normal),
         VlcSubtitleOptions.color(VlcSubtitleColor.navy),
       ]),
-      http: VlcHttpOptions([
-        VlcHttpOptions.httpReconnect(true),
-      ]),
-      rtp: VlcRtpOptions([
-        VlcRtpOptions.rtpOverRtsp(true),
-      ]),
+      http: VlcHttpOptions([VlcHttpOptions.httpReconnect(true)]),
+      rtp: VlcRtpOptions([VlcRtpOptions.rtpOverRtsp(true)]),
     );
   }
 
@@ -74,6 +68,11 @@ class VoiceVlcService {
   /// Seeks to the specified duration
   Future<void> seekTo(Duration duration) async {
     await _vlcController?.seekTo(duration);
+  }
+
+  /// Sets the VLC playback speed.
+  Future<void> setPlaybackSpeed(double speed) async {
+    await _vlcController?.setPlaybackSpeed(speed);
   }
 
   /// Gets the current VLC controller

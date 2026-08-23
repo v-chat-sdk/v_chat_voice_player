@@ -74,7 +74,8 @@ class VVoiceMessageView extends StatelessWidget {
 
     // Use provided colors or smart defaults
     final effectiveActiveColor = effectiveColorConfig.activeSliderColor;
-    final effectiveInactiveColor = effectiveColorConfig.notActiveSliderColor ??
+    final effectiveInactiveColor =
+        effectiveColorConfig.notActiveSliderColor ??
         effectiveColorConfig.activeSliderColor.withValues(alpha: 0.3);
     final effectiveBackgroundColor =
         effectiveContainerConfig.backgroundColor ?? Theme.of(context).cardColor;
@@ -216,40 +217,51 @@ class _PlayPauseButton extends StatelessWidget {
     Widget iconWidget;
     VoidCallback? onTap;
 
-    final effectiveButtonColor = buttonColor ??
+    final effectiveButtonColor =
+        buttonColor ??
         (useSimpleIcon
             ? (inactiveColor ?? activeColor.withValues(alpha: 0.3))
             : activeColor);
-    final effectiveIconColor = buttonIconColor ??
+    final effectiveIconColor =
+        buttonIconColor ??
         (useSimpleIcon ? effectiveButtonColor : Colors.white);
 
     if (state.isPlaying) {
-      iconWidget = pauseIcon ??
+      iconWidget =
+          pauseIcon ??
           (useSimpleIcon
               ? _DefaultIcons.pauseSimple(effectiveIconColor, simpleIconSize)
               : _DefaultIcons.pause(
-                  effectiveButtonColor, effectiveIconColor, buttonSize));
+                  effectiveButtonColor,
+                  effectiveIconColor,
+                  buttonSize,
+                ));
       onTap = controller.pausePlaying;
     } else if (state.isDownloadError) {
-      iconWidget = errorIcon ??
+      iconWidget =
+          errorIcon ??
           (useSimpleIcon
               ? _DefaultIcons.errorSimple(effectiveIconColor, simpleIconSize)
               : _DefaultIcons.error(
-                  effectiveButtonColor, effectiveIconColor, buttonSize));
+                  effectiveButtonColor,
+                  effectiveIconColor,
+                  buttonSize,
+                ));
       onTap = controller.initAndPlay;
     } else {
-      iconWidget = playIcon ??
+      iconWidget =
+          playIcon ??
           (useSimpleIcon
               ? _DefaultIcons.playSimple(effectiveIconColor, simpleIconSize)
               : _DefaultIcons.play(
-                  effectiveButtonColor, effectiveIconColor, buttonSize));
+                  effectiveButtonColor,
+                  effectiveIconColor,
+                  buttonSize,
+                ));
       onTap = controller.initAndPlay;
     }
 
-    return GestureDetector(
-      onTap: onTap,
-      child: iconWidget,
-    );
+    return GestureDetector(onTap: onTap, child: iconWidget);
   }
 }
 
@@ -300,14 +312,16 @@ class _SeekBarSection extends StatelessWidget {
             controller: controller,
             state: state,
             activeColor: activeSliderColor,
-            inactiveColor: notActiveSliderColor ??
+            inactiveColor:
+                notActiveSliderColor ??
                 activeSliderColor.withValues(alpha: 0.3),
             height: visualizerHeight,
             barCount: visualizerBarCount,
             barSpacing: visualizerBarSpacing,
             minBarHeight: visualizerMinBarHeight,
             enableAnimation: enableBarAnimations,
-            customBarHeights: customBarHeights ??
+            customBarHeights:
+                customBarHeights ??
                 (useRandomHeights
                     ? VoiceUIRandomizer(
                         messageId: controller.id,
@@ -320,7 +334,8 @@ class _SeekBarSection extends StatelessWidget {
             controller: controller,
             state: state,
             activeColor: activeSliderColor,
-            inactiveColor: notActiveSliderColor ??
+            inactiveColor:
+                notActiveSliderColor ??
                 activeSliderColor.withValues(alpha: 0.3),
           ),
 
@@ -390,8 +405,10 @@ class _SpeedControlButton extends StatelessWidget {
     this.speedButtonColor,
     this.speedButtonTextColor,
     this.speedButtonBorderRadius = 6.0,
-    this.speedButtonPadding =
-        const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+    this.speedButtonPadding = const EdgeInsets.symmetric(
+      horizontal: 6,
+      vertical: 3,
+    ),
     this.activeColor = Colors.red,
   });
 
@@ -411,7 +428,8 @@ class _SpeedControlButton extends StatelessWidget {
       child: AnimatedOpacity(
         opacity: state.canPlay ? 1.0 : 0.5,
         duration: const Duration(milliseconds: 200),
-        child: speedBuilder?.call(state.speedDisplayText) ??
+        child:
+            speedBuilder?.call(state.speedDisplayText) ??
             _DefaultSpeedButton(
               speed: state.speedDisplayText,
               backgroundColor: speedButtonColor ?? activeColor,
@@ -512,7 +530,8 @@ class _UserAvatarWithMic extends StatelessWidget {
                 ),
               ),
               child: Center(
-                child: micIcon ??
+                child:
+                    micIcon ??
                     Icon(
                       Icons.mic,
                       size: micIconSize,
@@ -555,14 +574,15 @@ class _DefaultIcons {
 
   /// Builds a consistent icon widget with circular background
   static Widget _buildIcon(
-      IconData iconData, Color backgroundColor, Color iconColor, double size) {
+    IconData iconData,
+    Color backgroundColor,
+    Color iconColor,
+    double size,
+  ) {
     return Container(
       height: size,
       width: size,
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: backgroundColor, shape: BoxShape.circle),
       child: Icon(
         iconData,
         color: iconColor,
@@ -573,7 +593,10 @@ class _DefaultIcons {
 
   /// Builds a simple icon widget without background
   static Widget _buildSimpleIcon(
-      IconData iconData, Color iconColor, double size) {
+    IconData iconData,
+    Color iconColor,
+    double size,
+  ) {
     return Icon(
       iconData,
       color: iconColor,

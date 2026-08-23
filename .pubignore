@@ -1,0 +1,15 @@
+.dart_tool/
+.packages
+.flutter-plugins-dependencies
+.DS_Store
+.idea/
+.vscode/
+build/
+doc/api/
+AGENTS.md
+CLAUDE.md
+
+**/.dart_tool/
+**/.flutter-plugins-dependencies
+**/build/
+**/.DS_Store

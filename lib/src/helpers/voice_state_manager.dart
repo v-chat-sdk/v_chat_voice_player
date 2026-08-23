@@ -14,6 +14,7 @@ class VoiceStateManager {
   static double calculateCurrentMillSeconds(Duration current, Duration max) {
     final currentMs = current.inMilliseconds.toDouble();
     final maxMs = max.inMilliseconds.toDouble();
+    if (maxMs <= 0) return 0.0;
     return currentMs.clamp(0.0, maxMs);
   }
 
@@ -58,7 +59,9 @@ class VoiceStateManager {
     bool? isListened,
   }) {
     final currentMs = calculateCurrentMillSeconds(currentDuration, maxDuration);
-    final maxMs = maxDuration.inMilliseconds.toDouble();
+    final maxMs = maxDuration.isNegative
+        ? 0.0
+        : maxDuration.inMilliseconds.toDouble();
 
     return VoiceStateModel(
       playStatus: playStatus,

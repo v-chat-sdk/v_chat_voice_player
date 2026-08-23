@@ -28,13 +28,16 @@ class VVoiceMessageController extends ValueNotifier<VoiceStateModel>
   final VPlatformFile audioSrc;
 
   /// Callback function when playback completes.
-  final Function(String id)? onComplete;
+  final ValueChanged<String>? onComplete;
 
   /// Callback function when playback starts.
-  final Function(String id)? onPlaying;
+  final ValueChanged<String>? onPlaying;
 
   /// Callback function when playback is paused.
-  final Function(String id)? onPause;
+  final ValueChanged<String>? onPause;
+
+  /// Callback invoked when a playback operation fails.
+  final void Function(String message, Object error)? onError;
 
   /// The unique identifier for the voice message.
   final String id;
@@ -52,6 +55,9 @@ class VVoiceMessageController extends ValueNotifier<VoiceStateModel>
   bool _isSeeking = false;
   bool _wasPlayingBeforeSeek = false;
   bool _isListened = false;
+  bool _isCompleting = false;
+  bool _isDisposed = false;
+  Future<void>? _disposeFuture;
 
   /// Creates a new [VVoiceMessageController] with proper initialization
   VVoiceMessageController({
@@ -61,7 +67,12 @@ class VVoiceMessageController extends ValueNotifier<VoiceStateModel>
     this.onComplete,
     this.onPause,
     this.onPlaying,
-  }) : super(VoiceStateModel.initial(maxDuration: maxDuration, id: id)) {
+    this.onError,
+  }) : assert(
+         maxDuration == null || !maxDuration.isNegative,
+         'maxDuration cannot be negative',
+       ),
+       super(VoiceStateModel.initial(maxDuration: maxDuration, id: id)) {
     _maxDuration = maxDuration ?? const Duration(minutes: 25);
     _initializeController();
   }
@@ -84,7 +95,11 @@ class VVoiceMessageController extends ValueNotifier<VoiceStateModel>
 
   /// Initializes and starts audio playback
   Future<void> initAndPlay() async {
-    await _setPlaybackState(PlayStatus.downloading);
+    if (_isDisposed || _playStatus == PlayStatus.downloading) {
+      return;
+    }
+
+    _setPlaybackState(PlayStatus.downloading);
 
     try {
       if (_vlcService.isVlcRequired(audioSrc)) {
@@ -93,60 +108,82 @@ class VVoiceMessageController extends ValueNotifier<VoiceStateModel>
         await _initAndPlayAudio();
       }
     } catch (error) {
-      await _setPlaybackState(PlayStatus.downloadError);
+      if (_isDisposed) return;
+      _setPlaybackState(PlayStatus.downloadError);
       _handleError('Error initializing and playing audio', error);
     }
   }
 
   /// Pauses the audio playback
   void pausePlaying() {
-    if (_vlcService.isVlcRequired(audioSrc)) {
-      _vlcService.pause();
-    } else {
-      _audioService.pause();
+    unawaited(pause());
+  }
+
+  /// Pauses playback and completes after the native player has paused.
+  Future<void> pause() async {
+    if (_isDisposed) return;
+
+    try {
+      if (_vlcService.isVlcRequired(audioSrc)) {
+        await _vlcService.pause();
+      } else {
+        await _audioService.pause();
+      }
+    } catch (error) {
+      _handleError('Error pausing playback', error);
+      return;
     }
+
+    if (_isDisposed) return;
     _setPlaybackState(PlayStatus.pause);
     onPause?.call(id);
   }
 
   /// Resumes the audio playback from current position
   Future<void> _resumePlayback() async {
+    if (_isDisposed) return;
+
     try {
       if (_vlcService.isVlcRequired(audioSrc)) {
         await _vlcService.play();
       } else {
         await _audioService.play();
       }
+      if (_isDisposed) return;
       _isListened = true;
-      await _setPlaybackState(PlayStatus.playing);
+      _setPlaybackState(PlayStatus.playing);
       onPlaying?.call(id);
     } catch (error) {
+      if (_isDisposed) return;
       _handleError('Error resuming playback', error);
-      await _setPlaybackState(PlayStatus.pause);
+      _setPlaybackState(PlayStatus.pause);
     }
   }
 
   /// Seeks the audio playback to the specified duration
   /// Restores the previous playback state after seeking
   Future<void> onSeek(Duration duration) async {
+    if (_isDisposed) return;
+
     final wasPlayingBeforeSeeking = _wasPlayingBeforeSeek;
+    final targetDuration = _clampDuration(duration);
 
     _isSeeking = false;
-    _currentDuration = duration;
+    _currentDuration = targetDuration;
     _updateState();
 
     try {
       if (_vlcService.isVlcRequired(audioSrc)) {
-        await _vlcService.seekTo(duration);
+        await _vlcService.seekTo(targetDuration);
       } else {
-        await _audioService.seek(duration);
+        await _audioService.seek(targetDuration);
       }
 
       // Add a small delay to ensure seek operation is completed
       await Future.delayed(const Duration(milliseconds: 100));
 
       // Restore the previous playback state
-      if (wasPlayingBeforeSeeking && !value.isPlaying) {
+      if (!_isDisposed && wasPlayingBeforeSeeking && !value.isPlaying) {
         await _resumePlayback();
       }
     } catch (error) {
@@ -160,65 +197,98 @@ class VVoiceMessageController extends ValueNotifier<VoiceStateModel>
   /// Called when the user starts interacting with the playback slider
   /// Remembers the current playback state and pauses if playing
   void onChangeSliderStart(double x) {
-    _isSeeking = true;
-    // Remember if we were playing before seeking
-    _wasPlayingBeforeSeek = value.isPlaying;
+    if (_isDisposed) return;
 
-    // Only pause if currently playing
-    if (value.isPlaying) {
-      pausePlaying();
+    final wasPlaying = value.isPlaying;
+    _isSeeking = true;
+    _wasPlayingBeforeSeek = wasPlaying;
+    _updateState();
+
+    if (wasPlaying) {
+      unawaited(pause());
     }
   }
 
   /// Updates the current playback position while the user is interacting with the slider
   void onChanging(double value) {
-    _currentDuration = Duration(milliseconds: value.toInt());
+    if (_isDisposed) return;
+    _currentDuration = _clampDuration(Duration(milliseconds: value.round()));
     _updateState();
   }
 
   /// Changes the playback speed to the next available speed option
   Future<void> changeSpeed() async {
-    _speed = _speed.next;
+    if (_isDisposed) return;
+    final nextSpeed = _speed.next;
 
-    if (!_vlcService.isVlcRequired(audioSrc)) {
-      await _audioService.setPlaybackRate(_speed.getSpeed);
+    try {
+      if (_vlcService.isVlcRequired(audioSrc)) {
+        await _vlcService.setPlaybackSpeed(nextSpeed.getSpeed);
+      } else {
+        await _audioService.setPlaybackRate(nextSpeed.getSpeed);
+      }
+    } catch (error) {
+      _handleError('Error changing playback speed', error);
+      return;
     }
+
+    if (_isDisposed) return;
+    _speed = nextSpeed;
     _updateState();
   }
 
   @override
   void dispose() {
-    _cleanupResources();
+    if (_isDisposed) return;
+
+    _isDisposed = true;
     super.dispose();
+    _disposeFuture = _cleanupResources();
+  }
+
+  /// Disposes the controller and waits for native playback resources to close.
+  ///
+  /// Flutter widgets may continue to call [dispose], while owners that need a
+  /// deterministic shutdown can await this method directly.
+  Future<void> close() {
+    if (!_isDisposed) dispose();
+    return _disposeFuture ?? Future<void>.value();
   }
 
   // Private audio playback methods
   Future<void> _initAndPlayAudio() async {
     await _audioService.setSource(audioSrc);
+    if (_isDisposed) return;
 
     if (_currentDuration != Duration.zero) {
       await _audioService.seek(_currentDuration);
+      if (_isDisposed) return;
     }
 
     await _audioService.play();
     await _audioService.setPlaybackRate(_speed.getSpeed);
+    if (_isDisposed) return;
     _isListened = true;
-    await _setPlaybackState(PlayStatus.playing);
+    _setPlaybackState(PlayStatus.playing);
     onPlaying?.call(id);
   }
 
   // Private VLC methods
   Future<void> _initAndPlayVlc() async {
     final path = await _cacheService.getFileFromCache(audioSrc);
+    if (_isDisposed) return;
     await _vlcService.initializeAndPlay(path);
+    if (_isDisposed) return;
+    await _vlcService.setPlaybackSpeed(_speed.getSpeed);
+    if (_isDisposed) return;
     _isListened = true;
-    await _setPlaybackState(PlayStatus.playing);
+    _setPlaybackState(PlayStatus.playing);
     onPlaying?.call(id);
   }
 
   // Private event handlers
   Future<void> _handlePositionChanged(Duration position) async {
-    if (!_isSeeking) {
+    if (!_isDisposed && !_isSeeking) {
       _currentDuration = position;
       _updateState();
 
@@ -229,20 +299,22 @@ class VVoiceMessageController extends ValueNotifier<VoiceStateModel>
   }
 
   Future<void> _handlePlayerStateChanged(PlayerState state) async {
+    if (_isDisposed || _isCompleting) return;
+
     switch (state) {
       case PlayerState.playing:
         if (_playStatus != PlayStatus.playing) {
-          await _setPlaybackState(PlayStatus.playing);
+          _setPlaybackState(PlayStatus.playing);
         }
         break;
       case PlayerState.paused:
         if (_playStatus != PlayStatus.pause) {
-          await _setPlaybackState(PlayStatus.pause);
+          _setPlaybackState(PlayStatus.pause);
         }
         break;
       case PlayerState.stopped:
         if (_playStatus != PlayStatus.stop) {
-          await _setPlaybackState(PlayStatus.stop);
+          _setPlaybackState(PlayStatus.stop);
         }
         break;
       case PlayerState.completed:
@@ -254,31 +326,43 @@ class VVoiceMessageController extends ValueNotifier<VoiceStateModel>
   }
 
   Future<void> _handleDurationChanged(Duration duration) async {
-    if (duration != Duration.zero) {
+    if (!_isDisposed && duration > Duration.zero) {
       _maxDuration = duration;
       _updateState();
     }
   }
 
   Future<void> _handlePlaybackCompletion() async {
-    if (_vlcService.isVlcRequired(audioSrc)) {
-      await _vlcService.stop();
-      await _vlcService.seekTo(Duration.zero);
-    } else {
-      await _audioService.stop();
-    }
+    if (_isDisposed || _isCompleting) return;
+    _isCompleting = true;
 
-    _currentDuration = Duration.zero;
-    await _setPlaybackState(PlayStatus.init);
-    onComplete?.call(id);
+    try {
+      if (_vlcService.isVlcRequired(audioSrc)) {
+        await _vlcService.stop();
+        await _vlcService.seekTo(Duration.zero);
+      } else {
+        await _audioService.stop();
+      }
+
+      if (_isDisposed) return;
+      _currentDuration = Duration.zero;
+      _setPlaybackState(PlayStatus.init);
+      onComplete?.call(id);
+    } catch (error) {
+      _handleError('Error completing playback', error);
+    } finally {
+      _isCompleting = false;
+    }
   }
 
-  Future<void> _setPlaybackState(PlayStatus status) async {
+  void _setPlaybackState(PlayStatus status) {
+    if (_isDisposed) return;
     _playStatus = status;
     _updateState();
   }
 
   void _updateState() {
+    if (_isDisposed) return;
     value = VoiceStateManager.createUpdatedState(
       playStatus: _playStatus,
       speed: _speed,
@@ -289,15 +373,30 @@ class VVoiceMessageController extends ValueNotifier<VoiceStateModel>
     );
   }
 
-  void _handleError(String message, dynamic error) {
+  void _handleError(String message, Object error) {
     if (kDebugMode) {
-      print('$message: $error');
+      debugPrint('$message: $error');
     }
+    onError?.call(message, error);
   }
 
   Future<void> _cleanupResources() async {
-    await _audioService.dispose();
-    await _vlcService.dispose();
+    try {
+      await _audioService.dispose();
+    } catch (error) {
+      _handleError('Error disposing audio service', error);
+    }
+    try {
+      await _vlcService.dispose();
+    } catch (error) {
+      _handleError('Error disposing VLC service', error);
+    }
+  }
+
+  Duration _clampDuration(Duration duration) {
+    if (duration < Duration.zero) return Duration.zero;
+    if (duration > _maxDuration) return _maxDuration;
+    return duration;
   }
 
   @override

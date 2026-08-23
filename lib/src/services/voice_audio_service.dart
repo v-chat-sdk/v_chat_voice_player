@@ -11,33 +11,30 @@ import 'package:v_platform/v_platform.dart';
 /// Service class for handling AudioPlayer operations
 /// This service manages audio playback functionality for standard audio formats
 class VoiceAudioService {
-  late final AudioPlayer _audioPlayer;
+  final AudioPlayer _audioPlayer;
+  final VoiceCacheService _cacheService;
 
   // Stream subscriptions for proper cleanup
   StreamSubscription<Duration>? _positionSubscription;
   StreamSubscription<PlayerState>? _playerStateSubscription;
   StreamSubscription<Duration>? _durationSubscription;
-  final _cacheService = VoiceCacheService();
+  bool _isDisposed = false;
 
   // Callback functions
-  final Function(Duration)? onPositionChanged;
-  final Function(PlayerState)? onStateChanged;
-  final Function(Duration)? onDurationChanged;
-  final Function(String, dynamic)? onError;
+  final ValueChanged<Duration>? onPositionChanged;
+  final ValueChanged<PlayerState>? onStateChanged;
+  final ValueChanged<Duration>? onDurationChanged;
+  final void Function(String message, Object error)? onError;
 
   VoiceAudioService({
     this.onPositionChanged,
     this.onStateChanged,
     this.onDurationChanged,
     this.onError,
-  }) {
-    _initializeAudioPlayer();
-  }
-
-  /// Initializes the audio player and sets up listeners
-  void _initializeAudioPlayer() {
-    _audioPlayer = AudioPlayer();
-    _audioPlayer.setPlayerMode(PlayerMode.mediaPlayer);
+    AudioPlayer? audioPlayer,
+    VoiceCacheService? cacheService,
+  }) : _audioPlayer = audioPlayer ?? AudioPlayer(),
+       _cacheService = cacheService ?? VoiceCacheService() {
     _setupListeners();
   }
 
@@ -150,18 +147,29 @@ class VoiceAudioService {
   PlayerState get state => _audioPlayer.state;
 
   /// Handles errors with optional logging
-  void _handleError(String message, dynamic error) {
+  void _handleError(String message, Object error) {
     if (kDebugMode) {
-      print('$message: $error');
+      debugPrint('$message: $error');
     }
     onError?.call(message, error);
   }
 
   /// Disposes all resources
   Future<void> dispose() async {
-    await _positionSubscription?.cancel();
-    await _playerStateSubscription?.cancel();
-    await _durationSubscription?.cancel();
-    await _audioPlayer.dispose();
+    if (_isDisposed) return;
+    _isDisposed = true;
+
+    try {
+      await Future.wait<void>([
+        if (_positionSubscription case final subscription?)
+          subscription.cancel(),
+        if (_playerStateSubscription case final subscription?)
+          subscription.cancel(),
+        if (_durationSubscription case final subscription?)
+          subscription.cancel(),
+      ]);
+    } finally {
+      await _audioPlayer.dispose();
+    }
   }
 }

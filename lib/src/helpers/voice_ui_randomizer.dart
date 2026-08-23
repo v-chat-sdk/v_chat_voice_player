@@ -8,9 +8,7 @@ import 'dart:math' as math;
 class VoiceUIRandomConfig {
   final List<double> heightList;
 
-  const VoiceUIRandomConfig({
-    this.heightList = const [35.0, 40.0, 45.0, 50.0],
-  });
+  const VoiceUIRandomConfig({this.heightList = const [35.0, 40.0, 45.0, 50.0]});
 }
 
 /// A simple helper class that generates random bar heights for voice messages
@@ -25,13 +23,14 @@ class VoiceUIRandomizer {
     required this.messageId,
     this.config = const VoiceUIRandomConfig(),
     required int barCount,
-  }) {
+  }) : assert(barCount > 0, 'barCount must be greater than zero'),
+       assert(config.heightList.isNotEmpty, 'heightList cannot be empty') {
     // Use message ID hash as seed for consistent randomization
     final seed = messageId.hashCode.abs();
     _random = math.Random(seed);
 
     // Generate custom bar heights for unique waveform pattern
-    _customBarHeights = _generateCustomBarHeights(barCount);
+    _customBarHeights = List.unmodifiable(_generateCustomBarHeights(barCount));
   }
 
   List<double> _generateCustomBarHeights(int barCount) {

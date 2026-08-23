@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.1] - 2026-08-23
+
+### Added
+
+- Responsive example coverage for customization filters, phone layouts, and every player recipe.
+- A package screenshot for the README and pub.dev gallery.
+
+### Changed
+
+- Rebuilt the example as an interactive light/dark showcase with categorized player styles, copyable configurations, and audio-source guidance.
+
+## [4.0.0] - 2026-08-17
+
+### Added
+
+- Awaitable controller shutdown through `VVoiceMessageController.close()`.
+- Public exports and tests for playback status, speed, state, and configuration behavior.
+
+### Changed
+
+- Updated supported toolchains to Dart 3.8 and Flutter 3.44.
+- Updated active dependencies, including `v_platform` 2.2.0, and removed unused waveform, localization, metadata, and path packages.
+- Modernized the example Android Gradle, Android Gradle Plugin, Kotlin, and Java configuration.
+
+### Fixed
+
+- Applied speed changes to VLC-backed iOS WebM/Opus playback.
+- Prevented duplicate completion callbacks and state updates after disposal.
+- Rebuilt waveform animation state safely when bar configuration changes.
+- Corrected the example playlist's next-message index and controller cleanup.
+
 ## [3.1.4] - 2025-10-15
 
 ### 🔧 Enhancements

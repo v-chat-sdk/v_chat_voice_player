@@ -39,7 +39,14 @@ class VoiceVisualizerConfig {
     this.useRandomHeights = true,
     this.customBarHeights,
     this.enableBarAnimations = true,
-  });
+  }) : assert(height > 0, 'height must be greater than zero'),
+       assert(barCount > 0, 'barCount must be greater than zero'),
+       assert(barSpacing >= 0, 'barSpacing cannot be negative'),
+       assert(minBarHeight >= 0, 'minBarHeight cannot be negative'),
+       assert(
+         minBarHeight <= height,
+         'minBarHeight cannot be greater than height',
+       );
 
   VoiceVisualizerConfig copyWith({
     bool? showVisualizer,
@@ -99,7 +106,8 @@ class VoiceButtonConfig {
     this.buttonSize = 40.0,
     this.useSimplePlayIcon = false,
     this.simpleIconSize = 24.0,
-  });
+  }) : assert(buttonSize > 0, 'buttonSize must be greater than zero'),
+       assert(simpleIconSize > 0, 'simpleIconSize must be greater than zero');
 
   VoiceButtonConfig copyWith({
     Widget? playIcon,
@@ -150,9 +158,14 @@ class VoiceSpeedConfig {
     this.speedButtonColor,
     this.speedButtonTextColor,
     this.speedButtonBorderRadius = 6.0,
-    this.speedButtonPadding =
-        const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-  });
+    this.speedButtonPadding = const EdgeInsets.symmetric(
+      horizontal: 6,
+      vertical: 3,
+    ),
+  }) : assert(
+         speedButtonBorderRadius >= 0,
+         'speedButtonBorderRadius cannot be negative',
+       );
 
   VoiceSpeedConfig copyWith({
     bool? showSpeedControl,
@@ -193,7 +206,8 @@ class VoiceAvatarConfig {
     this.micIcon,
     this.avatarSize = 45.0,
     this.micIconSize = 16.0,
-  });
+  }) : assert(avatarSize > 0, 'avatarSize must be greater than zero'),
+       assert(micIconSize > 0, 'micIconSize must be greater than zero');
 
   VoiceAvatarConfig copyWith({
     Widget? userAvatar,
@@ -228,7 +242,7 @@ class VoiceContainerConfig {
       horizontal: 12.0,
       vertical: 10.0,
     ),
-  });
+  }) : assert(borderRadius >= 0, 'borderRadius cannot be negative');
 
   VoiceContainerConfig copyWith({
     Color? backgroundColor,

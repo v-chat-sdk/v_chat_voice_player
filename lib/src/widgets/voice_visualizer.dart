@@ -3,6 +3,7 @@
 // MIT license that can be found in the LICENSE file.
 
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../voice_state_model.dart';
 import '../voice_message_controller.dart';
@@ -52,7 +53,14 @@ class VoiceVisualizer extends StatefulWidget {
     this.minBarHeight = 4.0,
     this.enableAnimation = true,
     this.customBarHeights,
-  });
+  }) : assert(height > 0, 'height must be greater than zero'),
+       assert(barCount > 0, 'barCount must be greater than zero'),
+       assert(barSpacing >= 0, 'barSpacing cannot be negative'),
+       assert(minBarHeight >= 0, 'minBarHeight cannot be negative'),
+       assert(
+         minBarHeight <= height,
+         'minBarHeight cannot be greater than height',
+       );
 
   @override
   State<VoiceVisualizer> createState() => _VoiceVisualizerState();
@@ -60,11 +68,11 @@ class VoiceVisualizer extends StatefulWidget {
 
 class _VoiceVisualizerState extends State<VoiceVisualizer>
     with TickerProviderStateMixin {
-  late AnimationController _animationController;
   late List<double> _barHeights;
   late List<AnimationController> _barAnimationControllers;
   late List<Animation<double>> _barAnimations;
   bool _isAnimating = false;
+  int _animationGeneration = 0;
 
   @override
   void initState() {
@@ -72,14 +80,10 @@ class _VoiceVisualizerState extends State<VoiceVisualizer>
     _setupAnimationControllers();
     _generateBarHeights();
     _setupBarAnimations();
+    _handlePlayStateChange();
   }
 
   void _setupAnimationControllers() {
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 100),
-      vsync: this,
-    );
-
     _barAnimationControllers = List.generate(
       widget.barCount,
       (index) => AnimationController(
@@ -93,7 +97,14 @@ class _VoiceVisualizerState extends State<VoiceVisualizer>
     // Use custom bar heights if provided, otherwise generate default pattern
     if (widget.customBarHeights != null &&
         widget.customBarHeights!.isNotEmpty) {
-      _barHeights = List.from(widget.customBarHeights!);
+      final customHeights = widget.customBarHeights!;
+      _barHeights = List.generate(
+        widget.barCount,
+        (index) => customHeights[index % customHeights.length].clamp(
+          widget.minBarHeight,
+          widget.height,
+        ),
+      );
       return;
     }
 
@@ -109,9 +120,10 @@ class _VoiceVisualizerState extends State<VoiceVisualizer>
 
   void _setupBarAnimations() {
     _barAnimations = _barAnimationControllers.map((controller) {
-      return Tween<double>(begin: 0.3, end: 1.0).animate(
-        CurvedAnimation(parent: controller, curve: Curves.easeInOut),
-      );
+      return Tween<double>(
+        begin: 0.3,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: controller, curve: Curves.easeInOut));
     }).toList();
   }
 
@@ -119,7 +131,29 @@ class _VoiceVisualizerState extends State<VoiceVisualizer>
   void didUpdateWidget(VoiceVisualizer oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (widget.state.isPlaying != oldWidget.state.isPlaying) {
+    final barCountChanged = widget.barCount != oldWidget.barCount;
+    final heightsChanged =
+        barCountChanged ||
+        widget.height != oldWidget.height ||
+        widget.minBarHeight != oldWidget.minBarHeight ||
+        !listEquals(widget.customBarHeights, oldWidget.customBarHeights);
+
+    if (barCountChanged) {
+      _stopAnimation();
+      for (final controller in _barAnimationControllers) {
+        controller.dispose();
+      }
+      _setupAnimationControllers();
+      _setupBarAnimations();
+    }
+
+    if (heightsChanged) {
+      _generateBarHeights();
+    }
+
+    if (widget.state.isPlaying != oldWidget.state.isPlaying ||
+        widget.enableAnimation != oldWidget.enableAnimation ||
+        barCountChanged) {
       _handlePlayStateChange();
     }
   }
@@ -137,13 +171,15 @@ class _VoiceVisualizerState extends State<VoiceVisualizer>
   void _startAnimation() {
     if (!_isAnimating) {
       _isAnimating = true;
-      _animateRandomBars();
+      _animationGeneration++;
+      _animateRandomBars(_animationGeneration);
     }
   }
 
   void _stopAnimation() {
     if (_isAnimating) {
       _isAnimating = false;
+      _animationGeneration++;
       for (final controller in _barAnimationControllers) {
         if (mounted) {
           controller.stop();
@@ -153,14 +189,16 @@ class _VoiceVisualizerState extends State<VoiceVisualizer>
     }
   }
 
-  void _animateRandomBars() {
-    if (!_isAnimating || !mounted) return;
+  void _animateRandomBars(int generation) {
+    if (!_isAnimating || !mounted || generation != _animationGeneration) {
+      return;
+    }
 
     final random = math.Random();
     final barsToAnimate = random.nextInt(5) + 3; // 3-7 bars
 
     for (int i = 0; i < barsToAnimate; i++) {
-      final barIndex = random.nextInt(widget.barCount);
+      final barIndex = random.nextInt(_barAnimationControllers.length);
       final controller = _barAnimationControllers[barIndex];
 
       if (!controller.isAnimating && mounted) {
@@ -174,8 +212,8 @@ class _VoiceVisualizerState extends State<VoiceVisualizer>
 
     // Schedule next animation
     Future.delayed(Duration(milliseconds: random.nextInt(300) + 100), () {
-      if (_isAnimating && mounted) {
-        _animateRandomBars();
+      if (_isAnimating && mounted && generation == _animationGeneration) {
+        _animateRandomBars(generation);
       }
     });
   }
@@ -186,7 +224,6 @@ class _VoiceVisualizerState extends State<VoiceVisualizer>
     _stopAnimation();
 
     // Dispose all animation controllers
-    _animationController.dispose();
     for (final controller in _barAnimationControllers) {
       controller.dispose();
     }
@@ -218,15 +255,18 @@ class _VoiceVisualizerState extends State<VoiceVisualizer>
               child: Opacity(
                 opacity: 0.0, // Completely hidden
                 child: Slider(
-                  value: widget.state.currentMillSeconds
-                      .clamp(0.0, widget.state.maxMillSeconds),
+                  value: widget.state.currentMillSeconds.clamp(
+                    0.0,
+                    widget.state.maxMillSeconds,
+                  ),
                   min: 0.0,
                   max: widget.state.maxMillSeconds,
                   onChangeStart: widget.controller.onChangeSliderStart,
                   onChanged: widget.controller.onChanging,
                   onChangeEnd: (value) {
-                    widget.controller
-                        .onSeek(Duration(milliseconds: value.toInt()));
+                    widget.controller.onSeek(
+                      Duration(milliseconds: value.toInt()),
+                    );
                   },
                 ),
               ),
@@ -280,8 +320,10 @@ class _VoiceVisualizerPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (barHeights.isEmpty) return;
 
-    final barWidth =
-        (size.width - (barHeights.length - 1) * barSpacing) / barHeights.length;
+    final barWidth = math.max(
+      0.0,
+      (size.width - (barHeights.length - 1) * barSpacing) / barHeights.length,
+    );
     final progressPosition = progress * size.width;
 
     for (int i = 0; i < barHeights.length; i++) {
@@ -293,12 +335,7 @@ class _VoiceVisualizerPainter extends CustomPainter {
       final height = baseHeight * animationScale;
 
       final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          x,
-          (size.height - height) / 2,
-          barWidth,
-          height,
-        ),
+        Rect.fromLTWH(x, (size.height - height) / 2, barWidth, height),
         const Radius.circular(1.5),
       );
 
@@ -318,6 +355,9 @@ class _VoiceVisualizerPainter extends CustomPainter {
     return oldDelegate.progress != progress ||
         oldDelegate.activeColor != activeColor ||
         oldDelegate.inactiveColor != inactiveColor ||
-        oldDelegate.isPlaying != isPlaying;
+        oldDelegate.isPlaying != isPlaying ||
+        oldDelegate.barSpacing != barSpacing ||
+        !listEquals(oldDelegate.barHeights, barHeights) ||
+        oldDelegate.barAnimations != barAnimations;
   }
 }

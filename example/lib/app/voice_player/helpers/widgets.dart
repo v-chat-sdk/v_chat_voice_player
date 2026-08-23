@@ -5,18 +5,19 @@
 import 'package:flutter/material.dart';
 
 class Widgets {
-  static circle(
+  static Widget circle(
     BuildContext context,
     double width,
     Color color, {
     Widget child = const SizedBox(),
-  }) =>
-      Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(2000), color: color),
-        width: width,
-        height: width,
-        child: child,
-      );
+  }) => Container(
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(2000),
+      color: color,
+    ),
+    width: width,
+    height: width,
+    child: child,
+  );
 }

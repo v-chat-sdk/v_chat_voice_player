@@ -4,11 +4,13 @@
 
 V Chat Voice Player is a powerful and highly customizable Flutter package for voice message playback in chat applications. Built with performance and flexibility in mind, it offers seamless audio playback with beautiful visualizations and extensive customization options.
 
+![V Chat Voice Player customization showcase](https://raw.githubusercontent.com/v-chat-sdk/v_chat_voice_player/main/images/voice_screen_example.png)
+
 ## ✨ Features
 
 - **🎵 Audio Playback**: Play/pause controls with intelligent state management
 - **🎚️ Interactive Seek Bar**: Navigate through audio with real-time progress updates
-- **⚡ Speed Control**: Adjustable playback speed (1x, 1.25x, 1.5x, 2x)
+- **⚡ Speed Control**: Adjustable playback speed (1x, 1.25x, 1.5x, 1.75x, 2x)
 - **🌊 Voice Visualization**: Beautiful animated waveform with interactive seeking
 - **👤 User Avatar Support**: Display user profile with listen status indicator
 - **🎨 Highly Customizable**: Extensive styling options through configuration classes
@@ -19,14 +21,19 @@ V Chat Voice Player is a powerful and highly customizable Flutter package for vo
 
 ## 🚀 Quick Start
 
+### Requirements
+
+- Flutter 3.44 or newer
+- Dart 3.8 or newer
+
 ### Installation
 
 Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  v_chat_voice_player: ^3.1.0
-  v_platform: ^2.1.4 # Required for audio source handling
+  v_chat_voice_player: ^4.0.1
+  v_platform: ^2.2.0 # Required for audio source handling
 ```
 
 Run:

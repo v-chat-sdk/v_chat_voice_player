@@ -2,16 +2,17 @@
 // All rights reserved. Use of this source code is governed by a
 // MIT license that can be found in the LICENSE file.
 
+import 'dart:async';
+
 import 'package:get/get.dart';
 import 'package:v_chat_voice_player/v_chat_voice_player.dart';
-
-import '../views/home_view.dart';
+import 'package:v_platform/v_platform.dart';
 
 class MsgVoiceControllersModel {
   final String id;
   final VVoiceMessageController controller;
 
-  MsgVoiceControllersModel(this.id, this.controller);
+  const MsgVoiceControllersModel(this.id, this.controller);
 
   @override
   bool operator ==(Object other) =>
@@ -27,46 +28,50 @@ class MsgVoiceControllersModel {
 class HomeController extends GetxController {
   final _voiceControllers = <MsgVoiceControllersModel>[];
 
-  VVoiceMessageController getVoiceController(VoiceMessageModel voice) {
-    final item =
-        _voiceControllers.firstWhereOrNull((element) => element.id == voice.id);
+  VVoiceMessageController getVoiceController({
+    required String id,
+    required VPlatformFile audioSource,
+    required Duration maxDuration,
+  }) {
+    final item = _voiceControllers.firstWhereOrNull(
+      (element) => element.id == id,
+    );
     if (item == null) {
       final controller = VVoiceMessageController(
-        id: voice.id,
-        audioSrc: voice.dataSource,
+        id: id,
+        audioSrc: audioSource,
+        maxDuration: maxDuration,
         onComplete: onComplete,
         onPause: (id) {},
         onPlaying: onPlaying,
       );
-      _voiceControllers.add(MsgVoiceControllersModel(voice.id, controller));
+      _voiceControllers.add(MsgVoiceControllersModel(id, controller));
       return controller;
     }
     return item.controller;
   }
 
   void onComplete(String id) {
-    final maxIndex = _voiceControllers.length - 1;
-    final currentControllerIndex =
-        _voiceControllers.indexWhere((e) => e.id == id);
-    if (currentControllerIndex == -1) {
-      return;
-    }
-    // this mean it is the last message
-    if (currentControllerIndex == maxIndex) {
-      return;
-    }
-    if (maxIndex != currentControllerIndex) {
-      _voiceControllers[currentControllerIndex - 1].controller.initAndPlay();
-    }
+    // Showcase previews are independent; completion should not start another
+    // card unexpectedly.
   }
 
   void onPlaying(String id) {
     for (var e in _voiceControllers) {
       if (e.id != id) {
         if (e.controller.value.isPlaying) {
-          e.controller.pausePlaying();
+          unawaited(e.controller.pause());
         }
       }
     }
+  }
+
+  @override
+  void onClose() {
+    for (final item in _voiceControllers) {
+      item.controller.dispose();
+    }
+    _voiceControllers.clear();
+    super.onClose();
   }
 }

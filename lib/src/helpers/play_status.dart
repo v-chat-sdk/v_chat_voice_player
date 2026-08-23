@@ -20,7 +20,7 @@ enum PlayStatus {
   downloading,
 
   /// Error occurred during download
-  downloadError
+  downloadError,
 }
 
 /// Enum representing different playback speeds
@@ -38,7 +38,7 @@ enum PlaySpeed {
   x1_75,
 
   /// 2.0x playback speed
-  x2
+  x2,
 }
 
 /// Extension to get the numeric speed value from PlaySpeed enum
