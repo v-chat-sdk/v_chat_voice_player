@@ -569,8 +569,7 @@ class _AudioSourceGrid extends StatelessWidget {
           title: 'In-memory bytes',
           description:
               'Create a source directly from bytes. Seeking is not available.',
-          code:
-              "VPlatformFile.fromBytes(\n  bytes: audioBytes,\n  name: 'audio.mp3',\n)",
+          code: "VPlatformFile.fromBytes(\n  bytes: audioBytes,\n  name: 'audio.mp3',\n)",
         ),
       ],
     );

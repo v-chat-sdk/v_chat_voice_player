@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:v_chat_voice_player/src/voice_message_controller.dart';
 import 'package:v_chat_voice_player/src/voice_state_model.dart';
 import 'package:v_chat_voice_player/src/voice_message_config.dart';
+
 import 'widgets/voice_visualizer.dart';
 import 'helpers/voice_ui_randomizer.dart';
 

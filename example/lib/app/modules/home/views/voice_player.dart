@@ -176,8 +176,7 @@ class VoicePlayerState extends State<VoicePlayer> {
                               ),
                               buttonConfig: const VoiceButtonConfig(
                                 useSimplePlayIcon: true,
-                                simpleIconSize:
-                                    39.0, // Larger icon size for better visibility
+                                simpleIconSize: 39.0, // Larger icon size for better visibility
                               ),
                               avatarConfig: VoiceAvatarConfig(
                                 userAvatar: Container(

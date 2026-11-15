@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:v_chat_voice_player/v_chat_voice_player.dart';
 import 'package:v_platform/v_platform.dart';
 
-typedef VoicePreviewBuilder =
-    Widget Function(BuildContext context, VVoiceMessageController controller);
+typedef VoicePreviewBuilder = Widget Function(
+  BuildContext context,
+  VVoiceMessageController controller,
+);
 
 enum VoiceShowcaseCategory {
   all('All examples', Icons.dashboard_customize_outlined),

@@ -23,8 +23,8 @@ V Chat Voice Player is a powerful and highly customizable Flutter package for vo
 
 ### Requirements
 
-- Flutter 3.44 or newer
-- Dart 3.8 or newer
+- Flutter 3.47 or newer
+- Dart 3.13 or newer
 
 ### Installation
 
@@ -32,8 +32,8 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  v_chat_voice_player: ^4.0.1
-  v_platform: ^2.2.0 # Required for audio source handling
+  v_chat_voice_player: ^5.0.1
+  v_platform: ^3.0.0 # Required for audio source handling
 ```
 
 Run:

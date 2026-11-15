@@ -3,8 +3,10 @@
 // MIT license that can be found in the LICENSE file.
 
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '../voice_state_model.dart';
 import '../voice_message_controller.dart';
 
