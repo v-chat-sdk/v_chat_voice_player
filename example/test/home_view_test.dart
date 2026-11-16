@@ -1,6 +1,6 @@
 import 'package:example_2/app/modules/home/models/voice_showcase_item.dart';
 import 'package:example_2/main.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:v_chat_voice_player/v_chat_voice_player.dart';

@@ -19,10 +19,11 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ">=3.13.0 <4.0.0"
-  flutter: ">=3.47.0"
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
 
 dependencies:
+  material_ui: ^1.11.0
   cupertino_icons: ^2.0.0
   get: ^4.7.3
   flutter_cache_manager: ^3.5.0

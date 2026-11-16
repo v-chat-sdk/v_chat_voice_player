@@ -1,2 +1,5 @@
+# Local Flutter 3.50 migration cohort; published constraints stay in pubspec.yaml.
 # melos_managed_dependency_overrides: v_chat_utils
-{}
+dependency_overrides:
+  v_platform:
+    path: ../v_platform

@@ -3,6 +3,7 @@
 // MIT license that can be found in the LICENSE file.
 
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../modules/home/bindings/home_binding.dart';
 import '../modules/home/views/home_view.dart';
@@ -14,10 +15,12 @@ class AppPages {
 
   static const initial = Routes.home;
 
-  static final routes = [
+  static List<GetPage<dynamic>> routes({
+    required ValueChanged<ThemeMode> onThemeModeChanged,
+  }) => [
     GetPage(
       name: _Paths.home,
-      page: () => const HomeView(),
+      page: () => HomeView(onThemeModeChanged: onThemeModeChanged),
       binding: HomeBinding(),
     ),
   ];

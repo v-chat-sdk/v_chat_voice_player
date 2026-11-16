@@ -2,8 +2,8 @@
 // All rights reserved. Use of this source code is governed by a
 // MIT license that can be found in the LICENSE file.
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:v_chat_voice_player/src/voice_message_controller.dart';
 import 'package:v_chat_voice_player/src/voice_state_model.dart';
 import 'package:v_chat_voice_player/src/voice_message_config.dart';

@@ -2,28 +2,49 @@
 // All rights reserved. Use of this source code is governed by a
 // MIT license that can be found in the LICENSE file.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import 'app/routes/app_pages.dart';
 
 void main() => runApp(const VoicePlayerExampleApp());
 
-class VoicePlayerExampleApp extends StatelessWidget {
+class VoicePlayerExampleApp extends StatefulWidget {
   const VoicePlayerExampleApp({super.key});
 
+  @override
+  State<VoicePlayerExampleApp> createState() => _VoicePlayerExampleAppState();
+}
+
+class _VoicePlayerExampleAppState extends State<VoicePlayerExampleApp> {
   static const _seedColor = Color(0xFF0F766E);
+  ThemeMode _themeMode = ThemeMode.system;
+
+  void _changeThemeMode(ThemeMode mode) {
+    setState(() => _themeMode = mode);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
+    return MaterialApp(
+      navigatorKey: Get.key,
+      navigatorObservers: [GetObserver()],
       title: 'V Chat Voice Player',
       debugShowCheckedModeBanner: false,
       theme: _buildTheme(Brightness.light),
       darkTheme: _buildTheme(Brightness.dark),
-      themeMode: ThemeMode.system,
+      themeMode: _themeMode,
       initialRoute: AppPages.initial,
-      getPages: AppPages.routes,
+      onGenerateRoute: (settings) {
+        final page = AppPages.routes(onThemeModeChanged: _changeThemeMode)
+            .firstWhereOrNull((page) => page.name == settings.name);
+        if (page == null) return null;
+        page.binding?.dependencies();
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => page.page(),
+        );
+      },
     );
   }
 
