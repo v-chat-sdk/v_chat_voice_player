@@ -2,7 +2,7 @@
 
 ![Pub Version](https://img.shields.io/pub/v/v_chat_voice_player) ![License](https://img.shields.io/badge/license-MIT-blue.svg) ![Platform](https://img.shields.io/badge/platform-flutter-blue.svg)
 
-V Chat Voice Player is a powerful and highly customizable Flutter package for voice message playback in chat applications. Built with performance and flexibility in mind, it offers seamless audio playback with beautiful visualizations and extensive customization options.
+V Chat Voice Player adds voice-message playback to Flutter chats. Its controller accepts a URL, local file, or bytes, and its player widget provides waveform seeking, speed controls, and listened status.
 
 ![V Chat Voice Player customization showcase](https://raw.githubusercontent.com/v-chat-sdk/v_chat_voice_player/main/images/voice_screen_example.png)
 
@@ -23,24 +23,15 @@ V Chat Voice Player is a powerful and highly customizable Flutter package for vo
 
 ### Requirements
 
-- Flutter 3.47 or newer
-- Dart 3.13 or newer
+Version 6.0.0 requires Flutter 3.50.0 or later with Dart 3.14.x or a newer Dart 3 release. Its widgets use `material_ui` and `cupertino_ui`. Keep the app and any shared widget configuration on the same design libraries.
 
 ### Installation
 
-Add to your `pubspec.yaml`:
+The published `v_chat_voice_player` 5.0.1 release has a Flutter 3.47 and Dart 3.13 minimum. Its API examples use the SDK's Material library. See the [published release README](https://pub.dev/packages/v_chat_voice_player/versions/5.0.1).
 
-```yaml
-dependencies:
-  v_chat_voice_player: ^5.0.1
-  v_platform: ^3.0.0 # Required for audio source handling
-```
+The code below targets version 6.0.0. See the [playground instructions](example/README.md) to try the example.
 
-Run:
-
-```bash
-flutter pub get
-```
+Declare `material_ui`, `v_chat_voice_player`, and `v_platform` as direct app dependencies if you use the imports in the example below. See the [changelog](CHANGELOG.md) for the Flutter 3.50 migration.
 
 ### Basic Usage
 
